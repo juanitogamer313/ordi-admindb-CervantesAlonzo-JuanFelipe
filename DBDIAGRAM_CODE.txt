@@ -1,0 +1,145 @@
+Enum tipo_movimiento {
+  ENTRADA
+  SALIDA
+  AJUSTE
+}
+
+Enum tipo_pedido {
+  VENTA
+  COMPRA
+}
+
+Enum estado_pedido {
+  PENDIENTE
+  CONFIRMADO
+  CANCELADO
+  COMPLETADO
+}
+
+Table empleados {
+  id int [pk, increment]
+  codigo_empleado varchar(50) [unique, not null]
+  nombre varchar(100) [not null]
+  apellido varchar(100) [not null]
+  correo varchar(255)
+  telefono varchar(50)
+  activo tinyint [not null, default: 1]
+  creado_en timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Ref: empleados.id < movimientos.empleado_id
+Ref: empleados.id < pedidos.creado_por
+
+Table almacenes {
+  id int [pk, increment]
+  codigo varchar(50) [unique, not null]
+  nombre varchar(150) [not null]
+  ciudad varchar(100)
+  direccion varchar(255)
+  creado_en timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Ref: almacenes.id < inventario.almacen_id
+Ref: almacenes.id < movimientos.almacen_id
+
+Table clientes {
+  id int [pk, increment]
+  codigo_cliente varchar(100) [unique, not null]
+  nombre varchar(255) [not null]
+  contacto varchar(150)
+  telefono varchar(50)
+  correo varchar(255)
+  creado_en timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Ref: clientes.id < pedidos.cliente_id
+
+Table proveedores {
+  id int [pk, increment]
+  codigo_proveedor varchar(100) [unique, not null]
+  nombre varchar(255) [not null]
+  contacto varchar(150)
+  telefono varchar(50)
+  correo varchar(255)
+  creado_en timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+Ref: proveedores.id < pedidos.proveedor_id
+
+Table productos {
+  id int [pk, increment]
+  sku varchar(120) [unique, not null]
+  nombre varchar(255) [not null]
+  descripcion text
+  unidad varchar(50)
+  precio decimal(12,2) [not null, default: 0.00]
+  activo tinyint [not null, default: 1]
+  creado_en timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Ref: productos.id < alias_productos.producto_id
+Ref: productos.id < inventario.producto_id
+Ref: productos.id < partidas_pedido.producto_id
+Ref: productos.id < lineas_movimiento.producto_id
+
+Table alias_productos {
+  id int [pk, increment]
+  producto_id int [not null]
+  alias varchar(255) [unique, not null]
+  creado_en timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table inventario {
+  id int [pk, increment]
+  producto_id int [not null]
+  almacen_id int [not null]
+  cantidad decimal(14,4) [not null, default: 0]
+  reservado decimal(14,4) [not null, default: 0]
+  actualizado_en timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table movimientos {
+  id bigint [pk, increment]
+  codigo_movimiento varchar(120) [unique, not null]
+  empleado_id int [not null]
+  almacen_id int [not null]
+  tipo_movimiento tipo_movimiento [not null]
+  fecha_movimiento timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  referencia varchar(200)
+  notas text
+  creado_en timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Ref: movimientos.id < lineas_movimiento.movimiento_id
+
+Table lineas_movimiento {
+  id bigint [pk, increment]
+  movimiento_id bigint [not null]
+  producto_id int [not null]
+  cantidad decimal(14,4) [not null]
+  precio_unitario decimal(12,2) [not null, default: 0.00]
+  creado_en timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table pedidos {
+  id bigint [pk, increment]
+  codigo_pedido varchar(120) [unique, not null]
+  tipo_pedido tipo_pedido [not null]
+  cliente_id int
+  proveedor_id int
+  fecha_pedido timestamp [not null, default: `CURRENT_TIMESTAMP`]
+  total decimal(14,2) [not null, default: 0.00]
+  estado estado_pedido [not null, default: `PENDIENTE`]
+  creado_por int
+  creado_en timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Ref: pedidos.id < partidas_pedido.pedido_id
+
+Table partidas_pedido {
+  id bigint [pk, increment]
+  pedido_id bigint [not null]
+  producto_id int [not null]
+  cantidad decimal(14,4) [not null]
+  precio_unitario decimal(12,2) [not null, default: 0.00]
+  total_linea decimal(14,2) [not null, note: "GENERATED ALWAYS AS (cantidad * precio_unitario) VIRTUAL"]
+}
